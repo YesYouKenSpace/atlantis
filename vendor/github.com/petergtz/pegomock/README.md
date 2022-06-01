@@ -13,6 +13,8 @@ go get github.com/petergtz/pegomock/...
 
 This will download the package and install an executable `pegomock` in your `$GOPATH/bin`.
 
+See also section [Tracking the pegomock tool in your project](#tracking-the-pegomock-tool-in-your-project) for a per-project control of the tool version.
+
 Getting Started
 ===============
 
@@ -269,9 +271,16 @@ When(contactList.getContactByFullName(EqString("Dan"), AnyString())).thenReturn(
 
 ### Writing Your Own Argument Matchers
 
-**Important:** `Eq...` and `Any...` matchers for types used in mock methods, can now be _auto-generated_ while generating the mock. So writing your own argument matchers is not necessary for most use cases. See section [The Pegomock CLI](#generating-mocks) for more information.
+**Important:** `Eq...`, `NotEq...`, `Any...` and `...That` matchers for types used in mock methods,
+can now be _auto-generated_ while generating the mock. The `...That` argument matcher accepts an
+argument implementing the `pegomock.ArgumentMatcher` interface and allows you to write and use custom
+matcher logic without having to create a new argument matcher method for each type you want to match.
 
-You can also write your own matchers for non-basic types. E.g. if you have a `struct MyType`, you can write an _Equals_ and _Any_ matcher like this:
+So writing your own argument matchers is not necessary for most use cases. See section
+[The Pegomock CLI](#generating-mocks) for more information.
+
+If you are not using the option to generate matchers you can write your own for non-basic types.
+E.g. if you have a `struct MyType`, you can write an _Equals_ and _Any_ matcher like this:
 ```go
 func EqMyType(value MyType) MyType {
 	RegisterMatcher(&EqMatcher{Value: value})
@@ -402,6 +411,46 @@ Install it via:
 ```
 go install github.com/petergtz/pegomock/pegomock
 ```
+
+Tracking the pegomock tool in your project
+------------------------------------------
+
+Go modules allow to pin not only a package but also a tool (that is, an executable). The steps are:
+
+1. Use a file named `tools.go` with contents similar to this:
+```go
+// +build tools
+
+// This file will never be compiled (see the build constraint above); it is
+// used to record dependencies on build tools with the Go modules machinery.
+// See https://github.com/go-modules-by-example/index/blob/master/010_tools/README.md
+
+package tools
+
+import (
+	_ "github.com/petergtz/pegomock/pegomock"
+)
+```
+2. Set `$GOBIN` to a `bin` directory relative to your repo (this defines where tool dependencies will be installed).
+2. Install the tool with `go install`:
+```console
+$ cd /path/to/myproject
+$ export GOBIN=$PWD/bin
+$ go install github.com/petergtz/pegomock/pegomock
+```
+3. Use that `$GOBIN` when invoking `pegomock` for that project:
+```console
+$ $GOBIN/pegomock ...
+```
+or
+```console
+$ export PATH=$GOBIN:$PATH
+$ pegomock ...
+```
+
+See [Tools as dependencies] for details.
+
+[Tools as dependencies]: https://github.com/go-modules-by-example/index/blob/master/010_tools/README.md
 
 Generating Mocks
 ----------------
